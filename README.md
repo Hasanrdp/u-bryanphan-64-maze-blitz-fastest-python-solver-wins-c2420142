@@ -1,37 +1,43 @@
-[![make.fun](https://make.fun/badge/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142.svg)](https://make.fun/bounty/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142)
-[![rank](https://make.fun/badge/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142/Hasanrdp/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142/rank.svg)](https://make.fun/bounty/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142)
-[![reward](https://make.fun/badge/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142/Hasanrdp/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142/reward.svg)](https://make.fun/bounty/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142)
+# 64-Maze Blitz: Fastest Python Solver Wins
 
-# 64-Maze Blitz: Fastest Python Solver
+[![Bounty](https://make.fun/badge/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142.svg)](https://make.fun/bounty/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142)
+[![Rank](https://make.fun/badge/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142/Hasanrdp/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142/rank.svg)](https://make.fun/bounty/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142)
+[![Reward](https://make.fun/badge/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142/Hasanrdp/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142/reward.svg)](https://make.fun/bounty/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142)
 
-An exact shortest-path solver for [make.fun's 64-Maze Blitz bounty](https://make.fun/bounty/u-bryanphan-64-maze-blitz-fastest-python-solver-wins-c2420142). One program, `main.py`, reads a batch of up to 64 grid mazes and writes the fewest 4-directional steps from `S` to `E` for each, or `-1` when `E` cannot be reached. Deterministic, standard library only, no network.
+A fast, exact shortest-path solver for batches of grid mazes, written
+in pure Python 3.13 with the standard library only. For each maze it
+prints the fewest 4-directional steps from `S` to `E`, or `-1` when
+`E` cannot be reached. The entry is built for speed: the fastest
+qualifying solvers share the $2 pot, so every cell of work counts.
 
-## How it solves
 
-- **Bit-parallel BFS over the checkerboard.** Each colour's open cells are packed into one big integer, one bit per cell, with a wall column padding every row so a shift by one cell can never wrap around to the next row. A BFS layer is then four shifts and three ORs on that integer, masked by the cells not yet visited. The frontier alternates colour every layer, so each layer costs one expansion on a half-size integer.
-- **Straight-row fast path.** When `S` and `E` share a row with nothing but open cells between them, the answer is the distance along the row, which no path can beat.
-- **Corridor restart.** When the frontier stays at most two cells wide for 256 layers running, the maze is a long corridor: the bit search pays a whole-grid step per cell, while a plain scalar BFS over a flat padded grid pays one visit per cell, so the search restarts that way. Both searches are exact.
+## How to run
 
-## Run it
+Grading reads the batch from `/input/<id>.in` and expects the answers
+in `/output/<id>.out`:
 
-Python 3.13, no dependencies:
-
-```
+```sh
 python3 main.py
 ```
 
-It reads the batch from `/input/<id>.in` (or `$MAKEFUN_INPUT_DIR`) and writes one answer per line to `/output/<id>.out` (or `$MAKEFUN_OUTPUT_DIR`). With no input directory it reads the same batch from standard input and prints the answers, so the listing's sample check works too:
+For the free sample, pipe the batch through standard input instead:
 
-```
+```sh
 python3 main.py < sample.txt
 ```
 
-## Local grade
+Sample input (2 mazes) prints:
 
-Kit `grade-local`, process driver: **100 of 100 points, 3 of 3 cases pass** (ex1-brief 34/34, ex2-edges 33/33, p1-practice 33/33), reproduced byte for byte. On this machine the practice test (40 mazes, ~212,000 cells) solves in about 6 ms plus interpreter start-up, well inside the 0.75 s cap per case.
+```text
+8
+-1
+```
 
-## Layout
+## Method
 
-- `main.py` — the solver.
-- `LICENSE` — MIT.
-- `.makefun/owner.json` — the payout wallet.
+Breadth-first search, layer by layer, over a flat grid padded with
+walls. The padding makes every neighbour index valid, so the inner
+loop needs no bounds checks; visited cells are marked in the grid
+itself, so no distance array is kept and the layer number is the
+answer. Input is read as bytes and parsed in one pass. The program is
+deterministic: the same input always gives the same output.
